@@ -24,6 +24,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var overlay: FaceOverlay
     private var capture: ImageCapture? = null
     private var maskIndex = 0
+    private var lastFaces: List<Face> = emptyList()
+    private var lastImageWidth = 1
+    private var lastImageHeight = 1
+    private var lastRotation = 0
     private val masks = listOf("🐶 Пёс", "😎 Очки", "🤡 Клоун", "🐱 Кот", "👽 Пришелец")
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -52,7 +56,7 @@ class MainActivity : ComponentActivity() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         val change = Button(this).apply { text = "МАСКИ"; setOnClickListener {
             maskIndex = (maskIndex + 1) % masks.size
-            overlay.updateMask(maskIndex)
+            overlay.setFaces(lastFaces, lastImageWidth, lastImageHeight, lastRotation, maskIndex)
             maskName.text = masks[maskIndex]
         } }
         val shot = Button(this).apply { text = "● ФОТО"; setOnClickListener { takePhoto() } }
@@ -91,6 +95,10 @@ class MainActivity : ComponentActivity() {
                 detector.process(input)
                     .addOnSuccessListener { faces ->
                         overlay.post {
+                            lastFaces = faces
+                            lastImageWidth = media.width
+                            lastImageHeight = media.height
+                            lastRotation = proxy.imageInfo.rotationDegrees
                             overlay.setFaces(faces, media.width, media.height, proxy.imageInfo.rotationDegrees)
                         }
                     }
@@ -130,16 +138,16 @@ class MainActivity : ComponentActivity() {
 }
 
 class FaceOverlay(context: android.content.Context) : View(context) {
-    var mask = 0
-        private set
-    fun updateMask(index: Int) { mask = index.coerceIn(0, 4); invalidate() }
+    private var mask = 0
     private var faces: List<Face> = emptyList()
     private var sourceW = 1
     private var sourceH = 1
     private var rotation = 0
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    fun setFaces(value: List<Face>, w: Int, h: Int, r: Int) {
-        faces = value; sourceW = w; sourceH = h; rotation = r; invalidate()
+    fun setFaces(value: List<Face>, w: Int, h: Int, r: Int, selectedMask: Int? = null) {
+        faces = value; sourceW = w; sourceH = h; rotation = r
+        if (selectedMask != null) mask = selectedMask.coerceIn(0, 4)
+        invalidate()
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
