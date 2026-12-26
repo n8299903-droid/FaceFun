@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         val change = Button(this).apply { text = "МАСКИ"; setOnClickListener {
             maskIndex = (maskIndex + 1) % masks.size
-            overlay.mask = maskIndex
+            overlay.updateMask(maskIndex)
             maskName.text = masks[maskIndex]
         } }
         val shot = Button(this).apply { text = "● ФОТО"; setOnClickListener { takePhoto() } }
@@ -131,6 +131,8 @@ class MainActivity : ComponentActivity() {
 
 class FaceOverlay(context: android.content.Context) : View(context) {
     var mask = 0
+        private set
+    fun updateMask(index: Int) { mask = index.coerceIn(0, 4); invalidate() }
     private var faces: List<Face> = emptyList()
     private var sourceW = 1
     private var sourceH = 1
